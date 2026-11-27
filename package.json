@@ -1,0 +1,19 @@
+{
+  "name": "benefit-notice",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Decode a Social Security overpayment notice, compute deadlines, choose dispute vs waiver vs lower withholding, prepare the paperwork, and organize a disability review. Static, client-side, not legal advice.",
+  "license": "MIT",
+  "scripts": {
+    "build:rules": "node scripts/build-rules.js",
+    "check:rules": "node scripts/build-rules.js --check",
+    "test": "node scripts/build-rules.js --check && node --test test/*.test.js",
+    "start": "python3 -m http.server 8000"
+  },
+  "devDependencies": {
+    "jsdom": "25.0.1"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

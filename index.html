@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Benefit Notice</title>
+  <meta name="description" content="Decode a Social Security overpayment letter: Title II or SSI, your real deadlines, dispute vs waiver vs lower withholding, and the paperwork. Plus an organizer for the disability review form. Free, open source, runs only in your browser. Not legal advice.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f5f8b'/%3E%3Cpath d='M8 9h16v14H8z' fill='none' stroke='white' stroke-width='2.2'/%3E%3Cpath d='M8 10l8 6 8-6' fill='none' stroke='white' stroke-width='2.2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="wrap header-row">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7"/><path d="M8 9h16v14H8z"/><path d="M8 10l8 6 8-6"/></svg>
+        <div>
+          <p class="brand-name">Benefit Notice</p>
+          <p class="brand-tag">Help with Social Security overpayment letters and disability reviews</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn btn-quiet" id="btn-size" aria-pressed="false">Larger text</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <p class="alert alert-warn" id="save-warning" role="status" hidden>This browser is not keeping your answers (storage is blocked or full), so they will be gone when you close the page. On the Disability review tab, use "Save a backup file" before you leave.</p>
+    <p class="banner" role="note"><strong>Not legal advice.</strong> This tool explains SSA's published rules and helps you get organized. Your letter and SSA's decision control. Everything you type stays in this browser on this device. Nothing is sent anywhere.</p>
+
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button type="button" role="tab" id="tab-letter" aria-controls="panel-letter" aria-selected="true" data-tab="letter"><span class="tab-num">1</span> Overpayment letter</button>
+      <button type="button" role="tab" id="tab-forms" aria-controls="panel-forms" aria-selected="false" data-tab="forms" tabindex="-1"><span class="tab-num">2</span> Budget and forms</button>
+      <button type="button" role="tab" id="tab-review" aria-controls="panel-review" aria-selected="false" data-tab="review" tabindex="-1"><span class="tab-num">3</span> Disability review</button>
+    </nav>
+  </div>
+
+  <main id="main" class="wrap">
+    <!-- ============ TAB 1: LETTER ============ -->
+    <section id="panel-letter" role="tabpanel" aria-labelledby="tab-letter" class="panel">
+      <div class="panel-intro">
+        <h1>Decode your overpayment letter</h1>
+        <p>Answer what you can from the letter. Your dates and options update as you go. Have the letter in front of you.</p>
+        <div class="btn-row">
+          <button type="button" class="btn" id="btn-sample-letter">Try a sample letter</button>
+          <button type="button" class="btn btn-quiet" id="btn-reset-letter">Start over</button>
+          <a class="btn btn-quiet only-narrow" href="#results">Jump to my dates</a>
+        </div>
+      </div>
+
+      <div class="split">
+        <form id="letter-form" class="stack" novalidate onsubmit="return false">
+          <fieldset class="card">
+            <legend><span class="step">A</span> The letter</legend>
+            <div class="grid-2">
+              <label class="field">
+                <span class="label">Date printed on the letter</span>
+                <span class="hint">Usually near the top. Not the day it arrived.</span>
+                <input type="date" data-bind="letter.noticeDate" id="f-notice-date" required min="1900-01-01" max="2199-12-31">
+              </label>
+              <label class="field">
+                <span class="label">Day it arrived <span class="opt">(optional)</span></span>
+                <span class="hint">Only matters if it came late. Keep the envelope.</span>
+                <input type="date" data-bind="letter.receivedDate" min="1900-01-01" max="2199-12-31">
+              </label>
+              <label class="field">
+                <span class="label">Overpayment amount</span>
+                <span class="hint">The total the letter says you were overpaid.</span>
+                <span class="money"><input type="text" inputmode="decimal" data-bind="letter.amount" data-type="number" id="f-amount" autocomplete="off"></span>
+              </label>
+              <div class="field span-2">
+                <span class="label">Months it covers <span class="opt">(optional)</span></span>
+                <span class="hint">For example "March 2025" to "October 2025".</span>
+                <div class="pair">
+                  <input type="text" data-bind="letter.periodFrom" aria-label="First month" placeholder="From">
+                  <input type="text" data-bind="letter.periodTo" aria-label="Last month" placeholder="To">
+                </div>
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset class="card">
+            <legend><span class="step">B</span> Which program is it about?</legend>
+            <p class="hint">Social Security (Title II) and SSI follow different rules. Tick everything that matches.</p>
+            <div class="field">
+              <span class="label">The letter uses these words</span>
+              <div class="checks" id="clue-checks"></div>
+            </div>
+            <div class="field">
+              <span class="label">When do payments usually arrive?</span>
+              <div class="checks" id="payday-radios"></div>
+            </div>
+            <div class="field">
+              <span class="label">Does the claim number on the letter end with a letter?</span>
+              <span class="hint">Do not type the number here. Just look at the end of it.</span>
+              <div class="checks" id="suffix-radios"></div>
+            </div>
+            <label class="field">
+              <span class="label">Or, if you already know</span>
+              <select data-bind="letter.programOverride">
+                <option value="">Work it out from my answers</option>
+                <option value="title2">It is Title II: retirement, survivors or SSDI</option>
+                <option value="ssi">It is SSI</option>
+              </select>
+            </label>
+            <div class="field">
+              <span class="label">SSI only: does this letter also lower or stop the monthly SSI payment?</span>
+              <div class="checks">
+                <label class="check"><input type="radio" name="reducesPayment" data-bind="letter.reducesPayment" value="yes"> Yes</label>
+                <label class="check"><input type="radio" name="reducesPayment" data-bind="letter.reducesPayment" value="no"> No</label>
+                <label class="check"><input type="radio" name="reducesPayment" data-bind="letter.reducesPayment" value="unsure"> Not sure</label>
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset class="card">
+            <legend><span class="step">C</span> What happened</legend>
+            <label class="field">
+              <span class="label">What does the letter say caused it?</span>
+              <select data-bind="letter.cause" id="cause-select"></select>
+            </label>
+            <div class="field">
+              <span class="label">Do you agree you were overpaid this amount?</span>
+              <div class="checks">
+                <label class="check"><input type="radio" name="agree" data-bind="letter.agree" value="agree"> Yes, the amount looks right</label>
+                <label class="check"><input type="radio" name="agree" data-bind="letter.agree" value="amount"> I was overpaid, but the amount or months are wrong</label>
+                <label class="check"><input type="radio" name="agree" data-bind="letter.agree" value="not_overpaid"> No, I was not overpaid</label>
+                <label class="check"><input type="radio" name="agree" data-bind="letter.agree" value="unsure"> I cannot tell</label>
+              </div>
+            </div>
+            <div class="field">
+              <span class="label">Did you (or the person you help) tell SSA about the change?</span>
+              <div class="checks">
+                <label class="check"><input type="radio" name="reported" data-bind="letter.reported" value="yes_proof"> Yes, and I have proof (receipt, letter, copy, notes of the call)</label>
+                <label class="check"><input type="radio" name="reported" data-bind="letter.reported" value="yes_noproof"> Yes, but no proof</label>
+                <label class="check"><input type="radio" name="reported" data-bind="letter.reported" value="no"> No</label>
+                <label class="check"><input type="radio" name="reported" data-bind="letter.reported" value="na"> There was nothing to report (SSA's own mistake)</label>
+                <label class="check"><input type="radio" name="reported" data-bind="letter.reported" value="unsure"> Not sure</label>
+              </div>
+            </div>
+            <label class="field">
+              <span class="label">When and how did you report it? <span class="opt">(optional)</span></span>
+              <input type="text" data-bind="letter.reportedWhen" placeholder="For example: April 2025, by phone, then pay stubs to the field office">
+            </label>
+            <div class="field">
+              <span class="label">When the money came, did you know it was more than you should get?</span>
+              <div class="checks">
+                <label class="check"><input type="radio" name="knew" data-bind="letter.knew" value="no"> No</label>
+                <label class="check"><input type="radio" name="knew" data-bind="letter.knew" value="yes"> Yes</label>
+                <label class="check"><input type="radio" name="knew" data-bind="letter.knew" value="unsure"> Not sure</label>
+              </div>
+            </div>
+            <div class="field">
+              <span class="label">Do any of these apply?</span>
+              <div class="checks">
+                <label class="check"><input type="checkbox" data-bind="letter.ssaError"> SSA made a mistake, gave wrong information, or did not act on what I reported</label>
+                <label class="check"><input type="checkbox" data-bind="letter.limitations"> Age, illness, memory, disability or language made it hard to keep up with SSA's rules</label>
+                <label class="check"><input type="checkbox" data-bind="letter.fraud"> The letter mentions fraud, false statements or "similar fault"</label>
+              </div>
+            </div>
+            <div class="field">
+              <span class="label">Would repaying be unfair for one of these reasons?</span>
+              <div class="checks" id="equity-checks"></div>
+            </div>
+          </fieldset>
+
+          <fieldset class="card">
+            <legend><span class="step">D</span> Your situation now</legend>
+            <div class="field">
+              <span class="label">Still getting monthly payments?</span>
+              <div class="checks">
+                <label class="check"><input type="radio" name="stillReceiving" data-bind="letter.stillReceiving" value="yes"> Yes</label>
+                <label class="check"><input type="radio" name="stillReceiving" data-bind="letter.stillReceiving" value="no"> No</label>
+              </div>
+            </div>
+            <div class="grid-2">
+              <label class="field">
+                <span class="label">Monthly payment from this program</span>
+                <span class="money"><input type="text" inputmode="decimal" data-bind="letter.monthlyBenefit" data-type="number" autocomplete="off"></span>
+              </label>
+              <label class="field">
+                <span class="label">SSI only: other monthly income</span>
+                <span class="hint">Used for SSI's limit on how much can be withheld.</span>
+                <span class="money"><input type="text" inputmode="decimal" data-bind="letter.otherIncome" data-type="number" autocomplete="off"></span>
+              </label>
+            </div>
+            <div class="field">
+              <span class="label">How much does the letter say SSA will hold back each month?</span>
+              <div class="checks">
+                <label class="check"><input type="radio" name="stated" data-bind="letter.stated" value="full"> The whole payment</label>
+                <label class="check"><input type="radio" name="stated" data-bind="letter.stated" value="half"> Half (50%)</label>
+                <label class="check"><input type="radio" name="stated" data-bind="letter.stated" value="ten"> 10%</label>
+                <label class="check"><input type="radio" name="stated" data-bind="letter.stated" value="amount"> A dollar amount</label>
+                <label class="check"><input type="radio" name="stated" data-bind="letter.stated" value="unsure"> It does not say / not sure</label>
+              </div>
+              <span class="money narrow"><input type="text" inputmode="decimal" data-bind="letter.statedAmount" data-type="number" aria-label="Dollar amount per month" placeholder="Amount per month"></span>
+            </div>
+            <div class="field">
+              <label class="check"><input type="checkbox" data-bind="letter.assistance"> Someone in my household (including me) gets SSI, SNAP (food stamps), TANF, a needs-based VA pension, or Medicare Extra Help</label>
+            </div>
+            <div class="field">
+              <span class="label">Can you afford that monthly amount?</span>
+              <div class="checks">
+                <label class="check"><input type="radio" name="canAfford" data-bind="letter.canAfford" value="yes"> Yes</label>
+                <label class="check"><input type="radio" name="canAfford" data-bind="letter.canAfford" value="no"> No</label>
+                <label class="check"><input type="radio" name="canAfford" data-bind="letter.canAfford" value="unsure"> Not sure</label>
+              </div>
+            </div>
+          </fieldset>
+        </form>
+
+        <div id="results" class="results stack" tabindex="-1">
+          <div class="card result-program" id="out-program" aria-live="polite"></div>
+          <div class="card" id="out-dates-card">
+            <div class="card-head">
+              <h2>Your key dates</h2>
+              <div class="btn-row tight no-print">
+                <button type="button" class="btn btn-small" id="btn-ics" disabled>Add to calendar</button>
+                <button type="button" class="btn btn-small btn-quiet" data-print="letter">Print</button>
+              </div>
+            </div>
+            <div id="out-warnings"></div>
+            <ol class="timeline" id="out-dates"></ol>
+            <ul class="notes" id="out-notes"></ul>
+          </div>
+          <div class="card" id="out-withholding"></div>
+          <div class="card" id="out-choices">
+            <h2>Your options</h2>
+            <p id="out-summary" class="summary" aria-live="polite"></p>
+            <div id="out-cautions"></div>
+            <div id="out-options" class="options"></div>
+            <p class="no-print"><button type="button" class="btn" data-goto="forms">Next: budget and paperwork</button></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ TAB 2: BUDGET AND FORMS ============ -->
+    <section id="panel-forms" role="tabpanel" aria-labelledby="tab-forms" class="panel" hidden>
+      <div class="panel-intro">
+        <h1>Budget worksheet and paperwork</h1>
+        <p>The waiver (SSA-632) and lower-rate (SSA-634) forms ask about your household money. Fill this in once; it checks SSA's tests and goes onto your answer sheets.</p>
+      </div>
+
+      <div class="split">
+        <div class="stack">
+          <fieldset class="card">
+            <legend>Your household</legend>
+            <div class="grid-2">
+              <label class="field">
+                <span class="label">People in your household</span>
+                <span class="hint">You, your spouse and anyone you support who lives with you.</span>
+                <input type="number" min="1" max="50" step="1" data-bind="budget.householdSize" data-type="number">
+              </label>
+              <label class="field">
+                <span class="label">Where you live</span>
+                <select data-bind="budget.area">
+                  <option value="contiguous">48 states or DC</option>
+                  <option value="alaska">Alaska</option>
+                  <option value="hawaii">Hawaii</option>
+                </select>
+              </label>
+            </div>
+          </fieldset>
+          <fieldset class="card">
+            <legend>Monthly household income</legend>
+            <div class="money-table" id="income-lines"></div>
+          </fieldset>
+          <fieldset class="card">
+            <legend>Monthly household expenses</legend>
+            <p class="hint">Ordinary and necessary costs. SSA does not require proof of every expense for the waiver test.</p>
+            <div class="money-table" id="expense-lines"></div>
+            <label class="field">
+              <span class="label">Big yearly or one-time costs (total for the year)</span>
+              <span class="hint">Car repair, dental work, a new appliance. Spread over 12 months.</span>
+              <span class="money"><input type="text" inputmode="decimal" data-bind="budget.oneTimeYearly" data-type="number"></span>
+            </label>
+          </fieldset>
+          <fieldset class="card">
+            <legend>What you have now (resources)</legend>
+            <p class="hint">Do not count your home or the car you use most.</p>
+            <div class="money-table" id="resource-lines"></div>
+          </fieldset>
+        </div>
+
+        <div class="stack">
+          <div class="card" id="out-budget" aria-live="polite"></div>
+
+          <fieldset class="card">
+            <legend>Name and address for your paperwork</legend>
+            <p class="hint">Only printed on your answer sheets and letter. We never ask for a Social Security number: write it by hand on the official form.</p>
+            <div class="grid-2">
+              <label class="field"><span class="label">Person who was overpaid</span><input type="text" data-bind="profile.beneficiary" autocomplete="off"></label>
+              <label class="field"><span class="label">Your name, if you are helping</span><input type="text" data-bind="profile.name" autocomplete="off"></label>
+              <label class="field"><span class="label">Street address</span><input type="text" data-bind="profile.address1" autocomplete="off"></label>
+              <label class="field"><span class="label">City, state, ZIP</span><input type="text" data-bind="profile.address2" autocomplete="off"></label>
+              <label class="field"><span class="label">Phone <span class="opt">(optional)</span></span><input type="tel" data-bind="profile.phone" autocomplete="off"></label>
+            </div>
+          </fieldset>
+
+          <fieldset class="card">
+            <legend>Your words</legend>
+            <p class="hint">We drafted these from your answers. Change them so they say what really happened, in your own words.</p>
+            <label class="field"><span class="label">Reconsideration (SSA-561): "My reasons are"</span><textarea rows="4" data-bind="drafts.reasons" data-draft="reasons"></textarea></label>
+            <label class="field"><span class="label">Waiver (SSA-632): why it was not your fault</span><textarea rows="4" data-bind="drafts.fault" data-draft="fault"></textarea></label>
+            <label class="field"><span class="label">Waiver or lower rate: why repaying is a hardship</span><textarea rows="4" data-bind="drafts.hardship" data-draft="hardship"></textarea></label>
+            <button type="button" class="btn btn-small btn-quiet" id="btn-redraft">Replace with suggested text</button>
+          </fieldset>
+
+          <div class="card" id="packet-card">
+            <h2>Get your paperwork</h2>
+            <p class="hint">An answer sheet lays out each answer under the form's topics so you can copy it onto the official form or attach it. The cover letter asks SSA to confirm it received your request. If you are helping someone, they sign, unless you are their representative payee or appointed representative.</p>
+            <div class="checks" id="packet-choices">
+              <label class="check"><input type="checkbox" value="letter" checked> Cover letter</label>
+              <label class="check"><input type="checkbox" value="SSA-561"> Answer sheet: SSA-561 reconsideration</label>
+              <label class="check"><input type="checkbox" value="SSA-632"> Answer sheet: SSA-632 waiver</label>
+              <label class="check"><input type="checkbox" value="SSA-634"> Answer sheet: SSA-634 lower rate</label>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn" id="btn-packet">Download PDF</button>
+              <button type="button" class="btn btn-quiet" id="btn-preview">Show preview</button>
+            </div>
+            <p class="status" id="packet-status" role="status"></p>
+            <div id="packet-preview" class="preview" hidden></div>
+          </div>
+
+          <div class="card" id="fill-card">
+            <h2>Fill the official form</h2>
+            <ol class="plain-steps">
+              <li>Download the current form from SSA: <span id="official-links"></span>.</li>
+              <li>Choose that PDF below. It is read in this browser and never uploaded.</li>
+              <li>Check each suggested answer, then download the filled copy. Sign it by hand.</li>
+            </ol>
+            <label class="field">
+              <span class="label">Official PDF</span>
+              <input type="file" id="pdf-file" accept="application/pdf,.pdf">
+            </label>
+            <p class="status" id="fill-status" role="status"></p>
+            <div id="fill-fields"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ TAB 3: DISABILITY REVIEW ============ -->
+    <section id="panel-review" role="tabpanel" aria-labelledby="tab-review" class="panel" hidden>
+      <div class="panel-intro">
+        <h1>Get ready for a disability review</h1>
+        <p>A Continuing Disability Review form (SSA-454) asks about every doctor, medicine, test and job since your last decision. Keep this log as things happen, then print it laid out in the same order as the form.</p>
+        <div class="btn-row">
+          <button type="button" class="btn" id="btn-sample-cdr">Load a sample</button>
+          <button type="button" class="btn btn-quiet" id="btn-cdr-pdf">Download worksheet PDF</button>
+          <button type="button" class="btn btn-quiet" data-print="review">Print</button>
+          <button type="button" class="btn btn-quiet" id="btn-cdr-export">Save a backup file</button>
+          <label class="btn btn-quiet file-btn">Open a backup file<input type="file" id="cdr-import" accept="application/json,.json"></label>
+          <button type="button" class="btn btn-quiet danger" id="btn-cdr-clear">Clear log</button>
+        </div>
+        <p class="status" id="cdr-status" role="status"></p>
+      </div>
+
+      <div class="split">
+        <div class="stack" id="cdr-editor">
+          <fieldset class="card">
+            <legend>About the person</legend>
+            <div class="grid-2">
+              <label class="field"><span class="label">Name</span><input type="text" data-cdr="person.name" autocomplete="off"></label>
+              <label class="field"><span class="label">Date of last disability decision</span><span class="hint">On your last award or review letter.</span><input type="date" data-cdr="person.lastDecision" min="1900-01-01" max="2199-12-31"></label>
+              <label class="field"><span class="label">Review form due <span class="opt">(if you have one)</span></span><input type="date" data-cdr="person.reviewDue" min="1900-01-01" max="2199-12-31"></label>
+            </div>
+          </fieldset>
+          <fieldset class="card">
+            <legend>Someone who knows about your conditions</legend>
+            <div class="grid-2">
+              <label class="field"><span class="label">Name</span><input type="text" data-cdr="contact.name" autocomplete="off"></label>
+              <label class="field"><span class="label">Relationship</span><input type="text" data-cdr="contact.relationship" autocomplete="off"></label>
+              <label class="field"><span class="label">Phone</span><input type="tel" data-cdr="contact.phone" autocomplete="off"></label>
+            </div>
+          </fieldset>
+          <div id="cdr-lists" class="stack"></div>
+          <fieldset class="card">
+            <legend>Daily activities</legend>
+            <label class="field"><span class="hint">What you can and cannot do now compared with your last decision: self-care, chores, shopping, getting around, social life.</span><textarea rows="5" data-cdr="activities"></textarea></label>
+          </fieldset>
+          <fieldset class="card">
+            <legend>Remarks</legend>
+            <label class="field"><span class="hint">Anything else SSA should know.</span><textarea rows="4" data-cdr="remarks"></textarea></label>
+          </fieldset>
+        </div>
+        <div class="stack">
+          <div class="card" id="cdr-gaps"></div>
+          <div class="card">
+            <h2>Timeline</h2>
+            <ol class="mini-timeline" id="cdr-timeline"></ol>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <details class="sources">
+        <summary>Rules and sources</summary>
+        <p id="rules-meta"></p>
+        <ul id="cite-list" class="cite-list"></ul>
+        <p>The full rule set is a public file, <a href="rules/ssa-rules.json">rules/ssa-rules.json</a>. Legal aid advocates can correct it by pull request.</p>
+      </details>
+      <p><strong>Not legal advice.</strong> For help, contact SSA, a legal aid office (<a href="https://www.lawhelp.org/" rel="noopener" target="_blank">lawhelp.org</a>), or your state's protection and advocacy organization. Free help with SSA paperwork is also available at your local SSA office.</p>
+      <p><strong>Privacy.</strong> No account, no cookies, no tracking. Answers are saved only in this browser so you can come back. <button type="button" class="linklike" id="btn-clear-all">Erase everything on this device</button></p>
+      <p class="muted">Open source (MIT). Built with AI agents as part of the larcx-idea factory. <a href="https://github.com/larcx-idea/benefit-notice/issues" rel="noopener" target="_blank">Report a problem or tell us your use case</a>.</p>
+    </div>
+  </footer>
+
+  <script src="vendor/pdf-lib.min.js"></script>
+  <script src="rules/ssa-rules.js"></script>
+  <script src="js/dates.js"></script>
+  <script src="js/decoder.js"></script>
+  <script src="js/budget.js"></script>
+  <script src="js/chooser.js"></script>
+  <script src="js/formspec.js"></script>
+  <script src="js/pdf.js"></script>
+  <script src="js/cdr.js"></script>
+  <script src="js/ics.js"></script>
+  <script src="js/samples.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
