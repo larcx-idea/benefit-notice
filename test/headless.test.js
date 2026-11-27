@@ -11,9 +11,11 @@ const ROOT = path.join(__dirname, '..');
 const ORIGIN = 'http://localhost/';
 
 class LocalLoader extends ResourceLoader {
+  constructor(block) { super(); this.block = block || []; }
   fetch(url, options) {
     if (!url.startsWith(ORIGIN)) return null; // the page must not load anything remote
     const rel = decodeURIComponent(url.slice(ORIGIN.length).split(/[?#]/)[0]);
+    if (this.block.includes(rel)) return Promise.reject(new Error('404 ' + rel)); // simulate a file that failed to load
     if (rel.endsWith('.css')) return Promise.resolve(Buffer.from('')); // jsdom cannot parse modern CSS; layout is not tested here
     return Promise.resolve(fs.readFileSync(path.join(ROOT, rel)));
   }
@@ -34,7 +36,7 @@ async function load(opts) {
   const dom = new JSDOM(html, {
     url: ORIGIN + ((opts && opts.hash) || ''),
     runScripts: 'dangerously',
-    resources: new LocalLoader(),
+    resources: new LocalLoader(opts && opts.block),
     pretendToBeVisual: true,
     virtualConsole: vc,
     beforeParse(window) {
@@ -434,5 +436,137 @@ test('the packet status warns when a name cannot be printed in the PDF font', as
   assert.match(st, /lost their accent marks: \u1EC5/);
   assert.match(st, /left out: \u738B/);
   assert.deepEqual(errors, []);
+  window.close();
+});
+
+// Issue #1: Campos v. Kijakazi settlement (SSI overpayments from the COVID-19 period).
+function choose(window, el, value) {
+  el.value = value;
+  el.dispatchEvent(new window.Event('change', { bubbles: true }));
+}
+function follows(a, b) { return !!(a.compareDocumentPosition(b) & 4); } // b comes after a
+
+test('Campos: an SSI letter for March-September 2020 shows the settlement callout above the ranked options', async () => {
+  const { window, document, errors } = await load();
+  typeInto(window, document.getElementById('f-notice-date'), '2026-11-02');
+  choose(window, document.querySelector('[data-bind="letter.programOverride"]'), 'ssi');
+  typeInto(window, document.querySelector('[data-bind="letter.periodFrom"]'), 'April 2020');
+  typeInto(window, document.querySelector('[data-bind="letter.periodTo"]'), 'August 2020');
+  const box = document.getElementById('out-campos');
+  assert.equal(box.hidden, false);
+  const note = box.querySelector('.alert-campos');
+  assert.ok(note, 'settlement callout shown');
+  assert.equal(note.dataset.campos, 'ssi_waiver');
+  assert.match(note.textContent, /may cover some of these months/);
+  assert.match(note.textContent, /cannot tell you whether you are covered/);
+  assert.match(note.textContent, /Not legal advice/);
+  assert.ok(note.querySelector('a[href^="https://secure.ssa.gov/apps10/reference.nsf/"]'), 'links SSA\'s instructions');
+  assert.ok(note.querySelector('a[href="https://www.ssa.gov/campos/"]'), 'links SSA\'s Campos page');
+  // Above the summary and every option, and nothing else is hidden.
+  assert.ok(follows(box, document.getElementById('out-summary')));
+  assert.ok(follows(box, document.querySelector('#out-options .option')));
+  assert.ok(document.querySelectorAll('#out-options .option').length >= 4);
+  assert.match(document.getElementById('out-dates').textContent, /Last day to ask for reconsideration/);
+  const waiver = Array.from(document.querySelectorAll('#out-options .option')).find((o) => /forgive it/.test(o.textContent));
+  assert.match(waiver.textContent, /Campos settlement already waived/);
+  // The banner's not-advice line is still there.
+  assert.match(document.querySelector('.banner').textContent, /Not legal advice/);
+  // Partly outside: still the callout, now with COVID-19 circumstances.
+  typeInto(window, document.querySelector('[data-bind="letter.periodTo"]'), 'March 2021');
+  assert.match(document.querySelector('#out-campos .alert-campos').textContent, /Some of the months you typed/);
+  assert.match(document.getElementById('out-campos').textContent, /COVID-19 circumstances/);
+  // Outside every window: the note goes away.
+  typeInto(window, document.querySelector('[data-bind="letter.periodFrom"]'), 'March 2025');
+  typeInto(window, document.querySelector('[data-bind="letter.periodTo"]'), 'October 2025');
+  assert.equal(document.getElementById('out-campos').hidden, true);
+  assert.equal(document.getElementById('out-campos').textContent, '');
+  assert.deepEqual(errors, []);
+  window.close();
+});
+
+test('Campos: a Title II letter for 2020 months gets an information note, not the settlement callout', async () => {
+  const { window, document, errors } = await load();
+  document.getElementById('btn-sample-letter').click();
+  assert.equal(document.getElementById('out-campos').hidden, true, 'sample (2025 months) has no Campos note');
+  const before = Array.from(document.querySelectorAll('#out-options .option h3')).map((x) => x.textContent);
+  typeInto(window, document.querySelector('[data-bind="letter.periodFrom"]'), 'April 2020');
+  typeInto(window, document.querySelector('[data-bind="letter.periodTo"]'), 'August 2020');
+  const box = document.getElementById('out-campos');
+  assert.equal(box.hidden, false);
+  assert.equal(box.querySelector('.alert-campos'), null, 'no settlement callout for Title II');
+  assert.equal(box.querySelector('.alert-info').dataset.campos, 'title2_info');
+  assert.match(box.textContent, /covers only SSI/);
+  const after = Array.from(document.querySelectorAll('#out-options .option h3')).map((x) => x.textContent);
+  assert.deepEqual(after, before, 'same options in the same order');
+  assert.match(document.getElementById('out-summary').textContent, /do both/i);
+  assert.deepEqual(errors, []);
+  window.close();
+});
+
+test('Campos: an SSI letter with no months typed says to check them', async () => {
+  const { window, document, errors } = await load();
+  typeInto(window, document.getElementById('f-notice-date'), '2026-11-02');
+  const box = document.getElementById('out-campos');
+  assert.match(box.textContent, /If this letter is about SSI/, 'program not known yet: check');
+  choose(window, document.querySelector('[data-bind="letter.programOverride"]'), 'ssi');
+  assert.equal(box.querySelector('.alert-campos').dataset.campos, 'check_months');
+  assert.match(box.textContent, /Type the first and last month/);
+  typeInto(window, document.querySelector('[data-bind="letter.periodFrom"]'), 'spring');
+  assert.match(box.textContent, /could not read the months/);
+  assert.deepEqual(errors, []);
+  window.close();
+});
+
+// Review HP1: the note must point at the earliest date still ahead, not only the appeal.
+test('Campos: the callout names the earliest key date still ahead and puts it first', async () => {
+  const { window, document, errors } = await load();
+  const D = window.BN.dates;
+  typeInto(window, document.getElementById('f-notice-date'), D.addDays(D.todayISO(), -2));
+  choose(window, document.querySelector('[data-bind="letter.programOverride"]'), 'ssi');
+  typeInto(window, document.querySelector('[data-bind="letter.periodFrom"]'), 'March-September 2020');
+  const next = document.querySelector('#out-dates .tl-item.kind-action:not(.tl-passed) .tl-date').textContent;
+  const items = Array.from(document.querySelectorAll('#out-campos li')).map((li) => li.textContent);
+  assert.match(items[0], /Do not let any date in your key dates pass while you check, especially the earliest one/);
+  assert.ok(items[0].includes('(' + next + ')'), items[0] + ' should name ' + next);
+  const nextTitle = document.querySelector('#out-dates .tl-item.kind-action:not(.tl-passed) h3').textContent;
+  assert.match(nextTitle, /keep your monthly SSI/, 'earliest is the SSI 10-day date, not the appeal');
+  assert.doesNotMatch(document.getElementById('out-campos').textContent, /\bfirst\b(?! and last month)/i);
+  assert.deepEqual(errors, []);
+  window.close();
+});
+
+// Review HP3: a missing js/campos.js must not blank the results.
+test('Campos: if js/campos.js fails to load, key dates and options still render', async () => {
+  const { window, document, errors } = await load({ block: ['js/campos.js'] });
+  assert.equal(window.BN.campos, undefined);
+  typeInto(window, document.getElementById('f-notice-date'), '2026-11-02');
+  choose(window, document.querySelector('[data-bind="letter.programOverride"]'), 'ssi');
+  typeInto(window, document.querySelector('[data-bind="letter.periodFrom"]'), 'April 2020');
+  typeInto(window, document.querySelector('[data-bind="letter.periodTo"]'), 'August 2020');
+  assert.equal(document.querySelectorAll('#out-dates .tl-item').length, 5);
+  assert.ok(document.querySelectorAll('#out-options .option').length >= 4);
+  assert.match(document.getElementById('out-summary').textContent, /Do you agree you were overpaid/);
+  assert.equal(document.getElementById('out-campos').hidden, true);
+  assert.doesNotMatch(document.getElementById('out-warnings').textContent, /could not be worked out/);
+  assert.ok(errors.every((e) => /campos\.js/.test(e)), 'only the blocked file is reported: ' + errors.join(' | '));
+  window.close();
+});
+
+// Review nonblocking 10: the aria-live note is not rebuilt on unrelated keystrokes.
+test('Campos: typing elsewhere does not rebuild the note', async () => {
+  const { window, document } = await load();
+  typeInto(window, document.getElementById('f-notice-date'), '2026-11-02');
+  choose(window, document.querySelector('[data-bind="letter.programOverride"]'), 'ssi');
+  typeInto(window, document.querySelector('[data-bind="letter.periodFrom"]'), 'April 2020');
+  const node = document.querySelector('#out-campos section');
+  assert.ok(node);
+  typeInto(window, document.getElementById('f-amount'), '3500');
+  typeInto(window, document.querySelector('[data-bind="letter.monthlyBenefit"]'), '900');
+  assert.equal(document.querySelector('#out-campos section'), node, 'same element, not re-rendered');
+  typeInto(window, document.querySelector('[data-bind="letter.periodFrom"]'), 'January 2021');
+  assert.notEqual(document.querySelector('#out-campos section'), node, 're-rendered when the months change');
+  // The lighter style for "check" notes.
+  typeInto(window, document.querySelector('[data-bind="letter.periodFrom"]'), '');
+  assert.ok(document.querySelector('#out-campos section').classList.contains('is-check'));
   window.close();
 });

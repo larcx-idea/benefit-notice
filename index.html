@@ -73,7 +73,7 @@
               </label>
               <div class="field span-2">
                 <span class="label">Months it covers <span class="opt">(optional)</span></span>
-                <span class="hint">For example "March 2025" to "October 2025".</span>
+                <span class="hint">For example "March 2025" to "October 2025". Also used to check the Campos settlement for SSI months from 2020 to 2023.</span>
                 <div class="pair">
                   <input type="text" data-bind="letter.periodFrom" aria-label="First month" placeholder="From">
                   <input type="text" data-bind="letter.periodTo" aria-label="Last month" placeholder="To">
@@ -229,6 +229,7 @@
           <div class="card" id="out-withholding"></div>
           <div class="card" id="out-choices">
             <h2>Your options</h2>
+            <div id="out-campos" aria-live="polite" hidden></div>
             <p id="out-summary" class="summary" aria-live="polite"></p>
             <div id="out-cautions"></div>
             <div id="out-options" class="options"></div>
@@ -418,6 +419,7 @@
   <script src="rules/ssa-rules.js"></script>
   <script src="js/dates.js"></script>
   <script src="js/decoder.js"></script>
+  <script src="js/campos.js"></script>
   <script src="js/budget.js"></script>
   <script src="js/chooser.js"></script>
   <script src="js/formspec.js"></script>

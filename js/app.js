@@ -171,9 +171,13 @@
       program: program === 'ssi' ? 'ssi' : 'title2', noticeDate: L.noticeDate, amount,
       monthlyBenefit: L.monthlyBenefit, otherIncome: L.otherIncome, stated: L.stated, statedAmount: L.statedAmount,
     }, RULES);
-    const answers = Object.assign({}, L, { program, amount });
+    // The earliest key date still ahead, so the Campos note can point at it.
+    const next = deadlines.items.find((it) => it.kind === 'action' && it.daysLeft >= 0);
+    // Guarded: if js/campos.js did not load, the dates and options still render.
+    const campos = BN.campos ? BN.campos.check({ program, periodFrom: L.periodFrom, periodTo: L.periodTo, noticeDate: L.noticeDate, nextDate: next ? next.target : '' }, RULES) : null;
+    const answers = Object.assign({}, L, { program, amount, campos });
     const rec = BN.chooser.recommend(answers, RULES, budget, withholding);
-    return { cls, program, amount, deadlines, budget, withholding, rec };
+    return { cls, program, amount, deadlines, budget, withholding, campos, rec };
   }
 
   // ---------------- Render: letter ----------------
@@ -253,6 +257,8 @@
     wh += '<p class="muted small">You can ask for a lower amount at any time. See "Repay at a lower monthly amount" below.</p>';
     $('#out-withholding').innerHTML = wh;
 
+    renderCampos(d.campos);
+
     // Options
     const rec = d.rec;
     $('#out-summary').textContent = state.letter.noticeDate || state.letter.agree || d.amount > 0 ? rec.summary : 'Answer the questions on the left to see which response fits.';
@@ -268,6 +274,29 @@
       '<h4>Why</h4><ul>' + o.why.map((x) => '<li>' + h(x) + '</li>').join('') + '</ul>' +
       '<h4>How</h4><ul>' + o.how.map((x) => '<li>' + h(x) + '</li>').join('') + '</ul>' +
       citeLinks(o.cite) + '</details></article>').join('');
+  }
+
+  /** Campos v. Kijakazi note, shown above the ranked options. It says the
+   * settlement may apply and what to do; it never says the person is covered. */
+  let camposHTML = '';
+  function renderCampos(c) {
+    const box = $('#out-campos');
+    let html = '';
+    if (c && c.kind !== 'none') {
+      const paras = (arr) => arr.map((p) => '<p>' + h(p) + '</p>').join('');
+      const cls = !c.callout ? 'alert-info' : /^check_/.test(c.kind) ? 'alert-campos is-check' : 'alert-campos';
+      html = '<section class="alert ' + cls + '" data-campos="' + h(c.kind) + '" aria-labelledby="campos-title">' +
+        '<h3 id="campos-title">' + h(c.title) + '</h3>' + paras(c.lead) + paras(c.points) +
+        (c.actions.length ? '<h4>What you can do</h4><ul>' + c.actions.map((x) => '<li>' + h(x) + '</li>').join('') + '</ul>' : '') +
+        '<p class="small"><strong>Not legal advice.</strong> This is general information from SSA\'s published instructions and the class lawyers\' guidance. Details can change, so check SSA\'s Campos page or ask a legal aid office.</p>' +
+        citeLinks(c.cite) + '</section>';
+    }
+    // Only touch the live region when the note really changes, so screen readers
+    // do not re-announce it on every keystroke elsewhere in the form.
+    if (html === camposHTML) return;
+    camposHTML = html;
+    box.innerHTML = html;
+    box.hidden = !html;
   }
 
   // ---------------- Render: budget ----------------

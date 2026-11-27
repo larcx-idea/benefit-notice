@@ -175,6 +175,13 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); }
 .alert-warn { background: var(--warn-soft); border-left: 4px solid var(--warn); }
 .alert-info { background: var(--info-soft); border-left: 4px solid var(--accent); }
 .alert .cites { margin: .3rem 0 0; }
+.alert-campos { background: var(--info-soft); border: 1px solid var(--accent); border-left-width: 6px; }
+.alert-campos h3, #out-campos .alert-info h3 { margin: 0 0 .35rem; font-size: 1.02rem; }
+.alert-campos h4 { margin: .5rem 0 .2rem; font-size: .95rem; }
+.alert-campos p, #out-campos .alert-info p { margin: 0 0 .45rem; }
+.alert-campos ul { margin: .2rem 0 .45rem; padding-left: 1.2rem; }
+.alert-campos li { margin-bottom: .3rem; }
+.alert-campos.is-check { border-width: 0 0 0 4px; }
 
 .timeline { list-style: none; margin: .5rem 0 0; padding: 0; }
 .tl-item { display: grid; grid-template-columns: 1fr; gap: .35rem; padding: .85rem .9rem; border-radius: 10px; border: 1px solid var(--border); border-left: 6px solid var(--border); margin-bottom: .6rem; background: var(--surface); }

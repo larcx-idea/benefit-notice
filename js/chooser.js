@@ -9,6 +9,7 @@
   'use strict';
 
   const FIT_ORDER = { strong: 0, possible: 1, unlikely: 2 };
+  const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
   const EQUITY_FLAGS = {
     official_info: 'I relied on wrong information from SSA or another official source',
@@ -121,7 +122,8 @@
   }
 
   /**
-   * a: answers. budget: output of BN.budget.compute (optional).
+   * a: answers (a.campos: output of BN.campos.check, optional).
+   * budget: output of BN.budget.compute (optional).
    * withholding: output of decoder.estimateWithholding (optional).
    */
   function recommend(a, rules, budget, withholding) {
@@ -182,6 +184,21 @@
     }
     waiver.how.push(rules.waiver.any_time.text);
     waiver.how.push('If SSA cannot approve it from the paperwork, it must offer a file review and a personal conference (in person, by phone or video) before denying it.');
+
+    // Campos v. Kijakazi settlement (output of BN.campos.check). It adds what to
+    // check and say, and never changes the ranking: SSA decides who is covered.
+    const cp = a.campos && rules.campos ? a.campos : null;
+    if (cp && cp.kind === 'ssi_waiver') {
+      waiver.how.push('Also ask SSA whether the Campos settlement already waived some of these months (see the Campos note above). Months that qualify are waived without any request from you. ' +
+        rules.campos.argue_campos.text + ' Keep to the dates in your key dates while you ask.');
+      waiver.cite = cites({ cite: waiver.cite }, rules.campos.waiver_window, rules.campos.waiver_exclusions, rules.campos.argue_campos);
+    }
+    if (cp && cp.covid) {
+      const since = /^(\d{4})-(\d{2})$/.exec(rules.campos.covid_fault.from || '');
+      const sinceText = since ? ' since ' + MONTH_NAMES[+since[2] - 1] + ' ' + since[1] : '';
+      waiver.how.push('In "why it was not my fault", describe any COVID-19 circumstances that kept you from contacting SSA, such as offices being closed, your own COVID-19 illness, or caring for family under stay-at-home or school-at-home orders. SSA\'s instructions say staff must consider them for overpayments' + sinceText + '.');
+      waiver.cite = cites({ cite: waiver.cite }, rules.campos.covid_fault);
+    }
 
     // Rate change / installments
     const affordable = budget && budget.complete ? budget.suggestedPayment : null;

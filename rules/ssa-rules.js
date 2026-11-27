@@ -2,7 +2,7 @@
 (function (root) {
   var RULES = {
     "schema": 1,
-    "version": "2026.11.27.2",
+    "version": "2026.11.27.3",
     "last_reviewed": "2026-11-27",
     "reviewed_by": [],
     "status_note": "Drafted by an AI agent from 20 CFR and the SSA POMS pages listed below. Not yet reviewed by a lawyer or legal aid advocate. Every number the app uses comes from this file, so a correction here fixes the app. Citations with checked=null were written from the regulation text as known to the author and were not re-fetched during this build.",
@@ -210,6 +210,38 @@
         "label": "HHS Poverty Guidelines",
         "title": "HHS poverty guidelines (ASPE)",
         "url": "https://aspe.hhs.gov/topics/poverty-economic-mobility/poverty-guidelines",
+        "checked": "2026-11-27"
+      },
+      "ssa_em_24005": {
+        "label": "SSA EM-24005 REV 3",
+        "title": "COVID-19 Circumstances in Overpayment Waiver Determinations & Handling Campos Settlement Notice Inquiries (SSA instructions to staff, effective July 9, 2025)",
+        "url": "https://secure.ssa.gov/apps10/reference.nsf/links/07092025093437AM",
+        "checked": "2026-11-27",
+        "note": "Still posted when fetched on 2026-11-27, although the page lists a retention date of 10/08/2026, so SSA may replace or archive it."
+      },
+      "ssa_campos": {
+        "label": "SSA Campos page",
+        "title": "What is the Campos Settlement? (ssa.gov/campos, SSA's page for the public)",
+        "url": "https://www.ssa.gov/campos/",
+        "checked": null,
+        "note": "ssa.gov refused automated access during this build, so this page was not read. SSA's own instructions (EM-24005 REV 3) send people to it."
+      },
+      "jia_campos": {
+        "label": "Justice in Aging: Campos webinar",
+        "title": "Campos et al. v. Kijakazi Settlement Agreement: What SSI Advocates Need to Know (class counsel webinar, March 11, 2025)",
+        "url": "https://justiceinaging.org/campos-et-al-v-kijakazi-settlement-agreement-what-ssi-advocates-need-to-know/",
+        "checked": "2026-11-27"
+      },
+      "jia_campos_advocates": {
+        "label": "Justice in Aging: Campos information for advocates",
+        "title": "Campos v. Kijakazi settlement information for advocates (class counsel summary, November 2023)",
+        "url": "https://justiceinaging.org/campos-v-kijakazi-settlement-information-for-advocates/",
+        "checked": "2026-11-27"
+      },
+      "ssa_em_24061": {
+        "label": "SSA EM-24061 (archived)",
+        "title": "Handling Campos Litigation Inquiries (SSA instructions to staff, effective December 9, 2024; archived July 2025 and folded into EM-24005 REV 3)",
+        "url": "https://secure.ssa.gov/apps10/referencearchive.nsf/links/12092024024321PM",
         "checked": "2026-11-27"
       },
       "ssa_withholding_2025": {
@@ -550,6 +582,85 @@
           "si_02220_026"
         ],
         "text": "Lower rates are generally not approved when SSA found fraud or similar fault."
+      }
+    },
+    "campos": {
+      "note": "Campos v. Kijakazi, No. 21-cv-05143 (E.D.N.Y.). SSA's instructions date the settlement January 20, 2024 (final); Justice in Aging says the court approved it in November 2023. SSI (Title XVI) only. Months are 'YYYY-MM' and inclusive.",
+      "class_window": {
+        "from": "2020-03",
+        "to": "2023-04",
+        "cite": [
+          "ssa_em_24005",
+          "ssa_campos"
+        ],
+        "text": "SSA's instructions say a Campos class member is someone who had an SSI overpayment for any month from March 2020 through April 2023."
+      },
+      "waiver_window": {
+        "from": "2020-03",
+        "to": "2020-09",
+        "cite": [
+          "ssa_em_24005",
+          "jia_campos"
+        ],
+        "text": "Under SSA's instructions, an SSI overpayment for months from March through September 2020 can get a Campos waiver without you doing anything. Money already collected on it is returned under SSA's normal underpayment rules, which the class lawyers say can include using it to pay another overpayment you owe."
+      },
+      "waiver_exclusions": {
+        "cite": [
+          "ssa_em_24005"
+        ],
+        "text": "Not every overpayment from those months qualifies. SSA's instructions leave out overpayments that came from an automatic interface (the instructions name Veterans Affairs and Social Security) rather than a manual action, overpayments involving fraud, similar fault or misuse by a representative payee, and overpayments already waived."
+      },
+      "notices": {
+        "cite": [
+          "ssa_em_24005"
+        ],
+        "text": "SSA began mailing Campos settlement notices to class members in February 2025 and expected to finish in June 2025."
+      },
+      "notices_content": {
+        "cite": [
+          "jia_campos_advocates"
+        ],
+        "text": "The class lawyers said the notices would explain how to ask for a waiver."
+      },
+      "late_letter": {
+        "after": "2025-10-01",
+        "cite": [
+          "ssa_em_24061",
+          "jia_campos"
+        ],
+        "text": "SSA said it expected to apply Campos waivers by summer 2025."
+      },
+      "rights_kept": {
+        "cite": [
+          "jia_campos_advocates",
+          "jia_campos"
+        ],
+        "text": "The settlement does not stop you from asking for reconsideration, asking for a waiver, or appealing."
+      },
+      "argue_campos": {
+        "cite": [
+          "jia_campos_advocates"
+        ],
+        "text": "If SSA has not applied a Campos waiver and you think you should have received one, you can ask for a waiver or appeal and say so."
+      },
+      "title2_excluded": {
+        "cite": [
+          "ssa_em_24005"
+        ],
+        "text": "The Campos settlement covers only SSI. SSA's instructions say Title II overpayments from March through September 2020 are not eligible for a Campos waiver."
+      },
+      "streamlined_2020": {
+        "cite": [
+          "ssa_em_24005"
+        ],
+        "text": "SSA's instructions also tell staff to keep using a streamlined waiver process for qualifying overpayments from March through September 2020 that do not get a Campos waiver. Ask SSA whether it applies to you."
+      },
+      "covid_fault": {
+        "from": "2020-03",
+        "cite": [
+          "ssa_em_24005"
+        ],
+        "text": "For Title II and SSI overpayments in any month since March 2020, SSA's instructions tell staff deciding a waiver to consider and write down COVID-19 circumstances you describe that kept you from contacting SSA. The examples include: you tried to contact SSA but could not visit, mail, call or travel because of the pandemic; travel restrictions; child or family care changes from stay-at-home or school-at-home orders; your own COVID-19 illness or a related serious illness; or your representative payee or an immediate family member dying or becoming seriously ill from COVID-19 or a related illness. The list is not complete."
       }
     },
     "good_cause": {
